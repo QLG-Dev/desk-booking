@@ -1,0 +1,843 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Réservation de bureaux</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --green: #74AF26;
+    --green-dark: #5a8c1e;
+    --green-light: #EAF3DE;
+    --cyan: #01B5E2;
+    --orange: #F07C10;
+    --yellow: #FDC311;
+    --bg: #F4F5F7;
+    --white: #ffffff;
+    --text: #1a1a2e;
+    --text-muted: #6b7280;
+    --text-light: #9ca3af;
+    --border: #e5e7eb;
+    --border-strong: #d1d5db;
+    --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.04);
+    --shadow-md: 0 4px 6px rgba(0,0,0,0.07), 0 2px 4px rgba(0,0,0,0.05);
+    --radius: 10px;
+    --radius-sm: 6px;
+    --radius-lg: 14px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'DM Sans', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 14px;
+    min-height: 100vh;
+  }
+
+  /* HEADER */
+  .header {
+    background: var(--green);
+    padding: 0 24px;
+    height: 58px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 50;
+  }
+  .header-left { display: flex; align-items: center; gap: 12px; }
+  .header-logo {
+    width: 28px; height: 28px;
+    background: rgba(255,255,255,0.2);
+    border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px; font-weight: 600; color: white;
+  }
+  .header-title { color: white; font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
+  .header-user {
+    display: flex; align-items: center; gap: 8px;
+    background: rgba(255,255,255,0.15);
+    border-radius: 20px;
+    padding: 4px 12px 4px 4px;
+  }
+  .user-avatar {
+    width: 26px; height: 26px; border-radius: 50%;
+    background: rgba(255,255,255,0.3);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 600; color: white;
+  }
+  .user-name { color: rgba(255,255,255,0.9); font-size: 12px; }
+
+  /* TOOLBAR */
+  .toolbar {
+    background: var(--white);
+    border-bottom: 1px solid var(--border);
+    padding: 0 24px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 50px;
+  }
+  .tab-btn {
+    padding: 6px 14px;
+    border-radius: 20px;
+    border: 1px solid transparent;
+    background: transparent;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-muted);
+    cursor: pointer;
+    font-family: inherit;
+    transition: all 0.15s;
+  }
+  .tab-btn:hover { background: var(--bg); color: var(--text); }
+  .tab-btn.active { background: var(--green-light); color: var(--green-dark); border-color: rgba(116,175,38,0.3); }
+  .toolbar-sep { width: 1px; height: 20px; background: var(--border); margin: 0 4px; }
+  .week-controls { display: flex; align-items: center; gap: 6px; margin-left: auto; }
+  .week-btn {
+    width: 30px; height: 30px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-strong);
+    background: var(--white);
+    cursor: pointer;
+    font-size: 14px;
+    color: var(--text-muted);
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.15s;
+    font-family: inherit;
+  }
+  .week-btn:hover { background: var(--bg); border-color: var(--green); color: var(--green); }
+  .week-btn:disabled { opacity: 0.35; cursor: default; }
+  .week-label { font-size: 13px; font-weight: 500; color: var(--text); min-width: 160px; text-align: center; }
+
+  /* MAIN */
+  .main { padding: 20px 24px; max-width: 1100px; margin: 0 auto; }
+
+  /* GRID VIEW */
+  .grid-card {
+    background: var(--white);
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--border);
+    overflow: hidden;
+    box-shadow: var(--shadow);
+  }
+  .grid-table { width: 100%; border-collapse: collapse; }
+  .grid-table th {
+    padding: 10px 8px;
+    text-align: center;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-muted);
+    background: #FAFAFA;
+    border-bottom: 1px solid var(--border);
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+  }
+  .grid-table th.room-col { text-align: left; padding-left: 20px; min-width: 160px; }
+  .grid-table td { padding: 6px 8px; border-bottom: 1px solid #F5F5F5; vertical-align: middle; }
+  .grid-table td.room-cell { padding: 10px 8px 10px 20px; }
+  .grid-table tr:last-child td { border-bottom: none; }
+  .grid-table tr:hover td { background: #FDFDF8; }
+  .room-name { font-size: 13px; font-weight: 600; color: var(--text); }
+  .room-meta { font-size: 11px; color: var(--text-light); margin-top: 2px; }
+  .slot {
+    display: block;
+    border-radius: var(--radius-sm);
+    padding: 5px 8px;
+    font-size: 11px;
+    font-weight: 500;
+    text-align: center;
+    cursor: pointer;
+    border: 1px solid transparent;
+    transition: transform 0.1s, opacity 0.1s;
+    white-space: nowrap;
+    font-family: inherit;
+    width: 100%;
+  }
+  .slot:hover:not(.slot-full) { transform: scale(1.03); opacity: 0.85; }
+  .slot-free { background: var(--green-light); color: #3B6D11; border-color: rgba(116,175,38,0.4); }
+  .slot-mine { background: #E6F1FB; color: #0C447C; border-color: rgba(55,138,221,0.4); }
+  .slot-partial { background: #FAEEDA; color: #633806; border-color: rgba(239,159,39,0.4); }
+  .slot-full { background: #F5F5F5; color: #BBB; border-color: #E8E8E8; cursor: default; }
+  .today-col { background: rgba(116,175,38,0.04); }
+
+  /* LEGEND */
+  .legend {
+    display: flex; gap: 16px;
+    padding: 10px 20px;
+    border-top: 1px solid var(--border);
+    background: #FAFAFA;
+    flex-wrap: wrap;
+  }
+  .leg { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--text-muted); }
+  .leg-dot { width: 10px; height: 10px; border-radius: 3px; }
+
+  /* MY RESERVATIONS */
+  .myres-grid { display: flex; flex-direction: column; gap: 8px; }
+  .myres-card {
+    background: var(--white);
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    padding: 14px 18px;
+    display: flex; align-items: center; justify-content: space-between;
+    box-shadow: var(--shadow);
+    transition: box-shadow 0.15s;
+  }
+  .myres-card:hover { box-shadow: var(--shadow-md); }
+  .myres-info { display: flex; align-items: center; gap: 14px; }
+  .myres-icon {
+    width: 38px; height: 38px; border-radius: 8px;
+    background: var(--green-light);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+  }
+  .myres-room { font-size: 14px; font-weight: 600; color: var(--text); }
+  .myres-date { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+  .myres-seat { font-size: 11px; color: var(--green-dark); font-weight: 500; margin-top: 3px; }
+  .btn-cancel {
+    padding: 6px 14px;
+    border-radius: var(--radius-sm);
+    border: 1px solid #FECACA;
+    background: #FEF2F2;
+    color: #DC2626;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all 0.15s;
+  }
+  .btn-cancel:hover { background: #FEE2E2; border-color: #FCA5A5; }
+  .empty-state {
+    text-align: center; padding: 48px 24px;
+    background: var(--white);
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--border);
+  }
+  .empty-icon { font-size: 40px; margin-bottom: 12px; }
+  .empty-title { font-size: 15px; font-weight: 600; color: var(--text); margin-bottom: 6px; }
+  .empty-sub { font-size: 13px; color: var(--text-muted); }
+
+  /* MODAL */
+  .modal-overlay {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.45);
+    z-index: 200;
+    align-items: center;
+    justify-content: center;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--white);
+    border-radius: var(--radius-lg);
+    padding: 24px;
+    width: 320px;
+    box-shadow: 0 20px 40px rgba(0,0,0,0.15);
+    animation: modalIn 0.2s ease;
+  }
+  @keyframes modalIn { from { transform: scale(0.95); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  .modal-header { margin-bottom: 4px; }
+  .modal-title { font-size: 15px; font-weight: 600; color: var(--text); }
+  .modal-sub { font-size: 12px; color: var(--text-muted); margin-top: 4px; margin-bottom: 16px; }
+  .modal-section-label { font-size: 11px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 8px; }
+  .seats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 20px; }
+  .seat-btn {
+    aspect-ratio: 1;
+    border-radius: 8px;
+    border: 1.5px solid var(--border-strong);
+    background: var(--green-light);
+    color: #3B6D11;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all 0.1s;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .seat-btn:hover:not(:disabled):not(.seat-taken) { transform: scale(1.08); }
+  .seat-btn.seat-taken { background: #F5F5F5; color: #CCC; border-color: #E8E8E8; cursor: default; text-decoration: line-through; }
+  .seat-btn.seat-mine { background: #E6F1FB; color: #0C447C; border-color: rgba(55,138,221,0.5); }
+  .seat-btn.seat-selected { background: var(--green); color: white; border-color: var(--green-dark); }
+  .modal-actions { display: flex; gap: 8px; justify-content: flex-end; }
+  .btn-secondary {
+    padding: 8px 16px; border-radius: var(--radius-sm);
+    border: 1px solid var(--border-strong); background: var(--white);
+    color: var(--text-muted); font-size: 13px; font-weight: 500;
+    cursor: pointer; font-family: inherit; transition: all 0.15s;
+  }
+  .btn-secondary:hover { background: var(--bg); }
+  .btn-primary {
+    padding: 8px 16px; border-radius: var(--radius-sm);
+    border: none; background: var(--green);
+    color: white; font-size: 13px; font-weight: 600;
+    cursor: pointer; font-family: inherit; transition: all 0.15s;
+  }
+  .btn-primary:hover { background: var(--green-dark); }
+  .btn-danger {
+    padding: 8px 16px; border-radius: var(--radius-sm);
+    border: none; background: #DC2626;
+    color: white; font-size: 13px; font-weight: 600;
+    cursor: pointer; font-family: inherit; transition: all 0.15s;
+  }
+  .btn-danger:hover { background: #B91C1C; }
+
+  /* TOAST */
+  .toast {
+    position: fixed; bottom: 24px; right: 24px;
+    padding: 12px 18px; border-radius: var(--radius);
+    font-size: 13px; font-weight: 500; color: white;
+    opacity: 0; pointer-events: none; z-index: 300;
+    transition: opacity 0.3s, transform 0.3s;
+    transform: translateY(8px);
+    box-shadow: var(--shadow-md);
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+
+  /* LOADING */
+  .loading {
+    display: flex; align-items: center; justify-content: center;
+    padding: 48px; gap: 12px; color: var(--text-muted); font-size: 13px;
+  }
+  .spinner {
+    width: 20px; height: 20px; border-radius: 50%;
+    border: 2px solid var(--border);
+    border-top-color: var(--green);
+    animation: spin 0.7s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .error-banner {
+    background: #FEF2F2; border: 1px solid #FECACA;
+    border-radius: var(--radius); padding: 12px 16px;
+    color: #DC2626; font-size: 13px; margin-bottom: 16px;
+    display: none;
+  }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="header-left">
+    <div class="header-logo">DB</div>
+    <div class="header-title">Réservation de bureaux</div>
+  </div>
+  <div class="header-user">
+    <div class="user-avatar" id="user-initials">--</div>
+    <div class="user-name" id="user-name">Chargement...</div>
+  </div>
+</div>
+
+<!-- TOOLBAR -->
+<div class="toolbar">
+  <button class="tab-btn active" onclick="showView('week')" id="tab-week">Vue semaine</button>
+  <button class="tab-btn" onclick="showView('myres')" id="tab-myres">Mes réservations <span id="myres-count"></span></button>
+  <div class="toolbar-sep"></div>
+  <div class="week-controls" id="week-controls">
+    <button class="week-btn" id="btn-prev" onclick="changeWeek(-1)" title="Semaine précédente">&#8592;</button>
+    <div class="week-label" id="week-label">Chargement...</div>
+    <button class="week-btn" id="btn-next" onclick="changeWeek(1)" title="Semaine suivante">&#8594;</button>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+  <div class="error-banner" id="error-banner"></div>
+
+  <!-- VUE SEMAINE -->
+  <div id="view-week">
+    <div class="grid-card">
+      <div id="grid-loading" class="loading"><div class="spinner"></div>Chargement des disponibilités...</div>
+      <div id="grid-content" style="display:none">
+        <table class="grid-table">
+          <thead id="grid-head"></thead>
+          <tbody id="grid-body"></tbody>
+        </table>
+        <div class="legend">
+          <div class="leg"><div class="leg-dot" style="background:#C0DD97;border:1px solid rgba(116,175,38,0.4)"></div>Disponible</div>
+          <div class="leg"><div class="leg-dot" style="background:#B5D4F4;border:1px solid rgba(55,138,221,0.4)"></div>Ma réservation</div>
+          <div class="leg"><div class="leg-dot" style="background:#FAC775;border:1px solid rgba(239,159,39,0.4)"></div>Partiel</div>
+          <div class="leg"><div class="leg-dot" style="background:#E8E8E8"></div>Complet</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MES RESERVATIONS -->
+  <div id="view-myres" style="display:none">
+    <div id="myres-loading" class="loading"><div class="spinner"></div>Chargement de vos réservations...</div>
+    <div id="myres-content" style="display:none" class="myres-grid"></div>
+  </div>
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="modal-title"></div>
+      <div class="modal-sub" id="modal-sub"></div>
+    </div>
+    <div class="modal-section-label" id="modal-seats-label">Choisir une place</div>
+    <div class="seats-grid" id="modal-seats"></div>
+    <div class="modal-actions">
+      <button class="btn-secondary" onclick="closeModal()">Fermer</button>
+      <button id="modal-action-btn" class="btn-primary" onclick="doAction()">Réserver</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ============================================================
+// CONFIGURATION — à adapter à votre tenant
+// ============================================================
+const SP_SITE = 'https://atalianworld.sharepoint.com/sites/DeskBooking';
+const LIST_ROOMS = 'DeskRooms';
+const LIST_BOOKINGS = 'DeskBookings';
+const MAX_WEEKS_AHEAD = 13; // ~3 mois
+
+// ============================================================
+// STATE
+// ============================================================
+let currentUser = { email: '', name: '', initials: '' };
+let rooms = [];
+let bookings = [];
+let weekOffset = 0;
+let requestDigest = '';
+let selectedSeat = null;
+let modalCtx = {};
+let currentView = 'week';
+
+// ============================================================
+// SHAREPOINT REST API HELPERS
+// ============================================================
+async function spGet(endpoint) {
+  const res = await fetch(`${SP_SITE}/_api/${endpoint}`, {
+    headers: { 'Accept': 'application/json;odata=nometadata' },
+    credentials: 'include'
+  });
+  if (!res.ok) throw new Error(`SP GET error ${res.status}: ${endpoint}`);
+  return res.json();
+}
+
+async function spPost(endpoint, body) {
+  const res = await fetch(`${SP_SITE}/_api/${endpoint}`, {
+    method: 'POST',
+    headers: {
+      'Accept': 'application/json;odata=nometadata',
+      'Content-Type': 'application/json;odata=nometadata',
+      'X-RequestDigest': requestDigest
+    },
+    credentials: 'include',
+    body: JSON.stringify(body)
+  });
+  if (!res.ok) throw new Error(`SP POST error ${res.status}: ${endpoint}`);
+  return res.json();
+}
+
+async function spPatch(endpoint, body) {
+  const res = await fetch(`${SP_SITE}/_api/${endpoint}`, {
+    method: 'POST',
+    headers: {
+      'Accept': 'application/json;odata=nometadata',
+      'Content-Type': 'application/json;odata=nometadata',
+      'X-RequestDigest': requestDigest,
+      'X-HTTP-Method': 'MERGE',
+      'IF-MATCH': '*'
+    },
+    credentials: 'include',
+    body: JSON.stringify(body)
+  });
+  if (!res.ok) throw new Error(`SP PATCH error ${res.status}`);
+}
+
+async function getRequestDigest() {
+  const res = await fetch(`${SP_SITE}/_api/contextinfo`, {
+    method: 'POST',
+    headers: { 'Accept': 'application/json;odata=nometadata' },
+    credentials: 'include'
+  });
+  const data = await res.json();
+  return data.FormDigestValue;
+}
+
+// ============================================================
+// DATE HELPERS
+// ============================================================
+function getMonday(offset = 0) {
+  const today = new Date();
+  const day = today.getDay();
+  const diff = day === 0 ? -6 : 1 - day;
+  const monday = new Date(today);
+  monday.setDate(today.getDate() + diff + offset * 7);
+  monday.setHours(0, 0, 0, 0);
+  return monday;
+}
+
+function getWeekDays(offset = 0) {
+  const mon = getMonday(offset);
+  return Array.from({ length: 5 }, (_, i) => {
+    const d = new Date(mon);
+    d.setDate(mon.getDate() + i);
+    return d;
+  });
+}
+
+function fmtShort(d) {
+  const days = ['Dim', 'Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam'];
+  return `${days[d.getDay()]} ${d.getDate()}`;
+}
+
+function fmtMonth(d) {
+  const months = ['jan', 'fév', 'mar', 'avr', 'mai', 'juin', 'juil', 'aoû', 'sep', 'oct', 'nov', 'déc'];
+  return months[d.getMonth()];
+}
+
+function fmtFull(d) {
+  const days = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
+  const months = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+  return `${days[d.getDay()]} ${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()}`;
+}
+
+function isoDate(d) {
+  return d.toISOString().split('T')[0];
+}
+
+function isToday(d) {
+  const t = new Date();
+  return d.getDate() === t.getDate() && d.getMonth() === t.getMonth() && d.getFullYear() === t.getFullYear();
+}
+
+// ============================================================
+// INIT
+// ============================================================
+async function init() {
+  try {
+    // Get current user
+    const userInfo = await spGet('web/currentuser?$select=Title,Email');
+    currentUser.name = userInfo.Title || 'Utilisateur';
+    currentUser.email = userInfo.Email || '';
+    currentUser.initials = currentUser.name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
+    document.getElementById('user-name').textContent = currentUser.name;
+    document.getElementById('user-initials').textContent = currentUser.initials;
+
+    // Get request digest for writes
+    requestDigest = await getRequestDigest();
+    // Refresh digest every 25 minutes
+    setInterval(async () => { requestDigest = await getRequestDigest(); }, 25 * 60 * 1000);
+
+    // Load rooms
+    const roomsData = await spGet(`web/lists/getbytitle('${LIST_ROOMS}')/items?$filter=IsActive eq 1&$orderby=SortOrder&$top=50`);
+    rooms = roomsData.value;
+
+    await renderWeek();
+  } catch (err) {
+    showError('Erreur de connexion à SharePoint. Vérifiez que vous êtes connecté et que le site est accessible. ' + err.message);
+    console.error(err);
+  }
+}
+
+// ============================================================
+// WEEK VIEW
+// ============================================================
+async function renderWeek() {
+  document.getElementById('grid-loading').style.display = 'flex';
+  document.getElementById('grid-content').style.display = 'none';
+
+  const days = getWeekDays(weekOffset);
+  const mon = days[0];
+  const fri = days[4];
+
+  // Update week label
+  if (mon.getMonth() === fri.getMonth()) {
+    document.getElementById('week-label').textContent = `${mon.getDate()} – ${fri.getDate()} ${fmtMonth(fri)} ${fri.getFullYear()}`;
+  } else {
+    document.getElementById('week-label').textContent = `${mon.getDate()} ${fmtMonth(mon)} – ${fri.getDate()} ${fmtMonth(fri)} ${fri.getFullYear()}`;
+  }
+
+  // Disable prev if current week
+  document.getElementById('btn-prev').disabled = weekOffset <= 0;
+  document.getElementById('btn-next').disabled = weekOffset >= MAX_WEEKS_AHEAD;
+
+  // Load bookings for this week
+  const dateFrom = isoDate(days[0]);
+  const dateTo = isoDate(days[4]);
+  try {
+    const bookData = await spGet(
+      `web/lists/getbytitle('${LIST_BOOKINGS}')/items?` +
+      `$filter=Status eq 'Confirmed' and BookingDate ge '${dateFrom}' and BookingDate le '${dateTo}'&` +
+      `$select=Id,RoomId,BookingDate,SeatNumber,BookedById,Status&$top=500`
+    );
+    bookings = bookData.value;
+  } catch (e) {
+    bookings = [];
+  }
+
+  // Render header
+  const head = document.getElementById('grid-head');
+  head.innerHTML = '<tr><th class="room-col">Local</th>' +
+    days.map(d => `<th class="${isToday(d) ? 'today-col' : ''}">${fmtShort(d)}</th>`).join('') + '</tr>';
+
+  // Render body
+  const body = document.getElementById('grid-body');
+  body.innerHTML = '';
+  rooms.forEach(room => {
+    const tr = document.createElement('tr');
+    let html = `<td class="room-cell"><div class="room-name">${room.Title}</div><div class="room-meta">${room.Floor || ''} · ${room.Capacity} places</div></td>`;
+    days.forEach((day, di) => {
+      const dayBookings = bookings.filter(b => {
+        const bd = new Date(b.BookingDate);
+        return b.RoomId === room.Id && isoDate(bd) === isoDate(day);
+      });
+      const isMine = dayBookings.some(b => b.BookedById === currentUser.email || (b.BookedBy && b.BookedBy.EMail === currentUser.email));
+      const count = dayBookings.length;
+      const cap = room.Capacity;
+      const isPast = day < new Date().setHours(0,0,0,0);
+
+      let cls, label, clickable = !isPast;
+      if (isPast) { cls = 'slot-full'; label = '—'; clickable = false; }
+      else if (count >= cap) { cls = 'slot-full'; label = 'Complet'; clickable = false; }
+      else if (isMine) { cls = 'slot-mine'; label = 'Réservé ✓'; }
+      else if (count > 0) { cls = 'slot-partial'; label = `${count}/${cap}`; }
+      else { cls = 'slot-free'; label = 'Libre'; }
+
+      const onclick = clickable ? `onclick="openModal('${room.Id}','${room.Title}',${room.Capacity},'${isoDate(day)}','${fmtFull(day)}')"` : '';
+      html += `<td class="${isToday(day) ? 'today-col' : ''}"><button class="slot ${cls}" ${onclick} ${!clickable ? 'disabled' : ''}>${label}</button></td>`;
+    });
+    tr.innerHTML = html;
+    body.appendChild(tr);
+  });
+
+  document.getElementById('grid-loading').style.display = 'none';
+  document.getElementById('grid-content').style.display = 'block';
+}
+
+// ============================================================
+// MY RESERVATIONS VIEW
+// ============================================================
+async function renderMyRes() {
+  document.getElementById('myres-loading').style.display = 'flex';
+  document.getElementById('myres-content').style.display = 'none';
+
+  const today = isoDate(new Date());
+  const future = isoDate(new Date(Date.now() + MAX_WEEKS_AHEAD * 7 * 86400000));
+
+  try {
+    const data = await spGet(
+      `web/lists/getbytitle('${LIST_BOOKINGS}')/items?` +
+      `$filter=Status eq 'Confirmed' and BookingDate ge '${today}'&` +
+      `$select=Id,RoomId,RoomIdValue,BookingDate,SeatNumber,Status&$expand=BookedBy&$top=200`
+    );
+
+    const myItems = data.value.filter(b =>
+      b.BookedBy && b.BookedBy.EMail && b.BookedBy.EMail.toLowerCase() === currentUser.email.toLowerCase()
+    );
+
+    myItems.sort((a, b) => new Date(a.BookingDate) - new Date(b.BookingDate));
+
+    const container = document.getElementById('myres-content');
+    if (!myItems.length) {
+      container.innerHTML = `
+        <div class="empty-state">
+          <div class="empty-icon">📅</div>
+          <div class="empty-title">Aucune réservation à venir</div>
+          <div class="empty-sub">Rendez-vous dans la vue semaine pour réserver une place.</div>
+        </div>`;
+    } else {
+      const roomMap = {};
+      rooms.forEach(r => { roomMap[r.Id] = r.Title; });
+      container.innerHTML = myItems.map(b => {
+        const d = new Date(b.BookingDate);
+        const roomName = roomMap[b.RoomId] || `Salle ${b.RoomId}`;
+        return `
+          <div class="myres-card">
+            <div class="myres-info">
+              <div class="myres-icon">🪑</div>
+              <div>
+                <div class="myres-room">${roomName}</div>
+                <div class="myres-date">${fmtFull(d)}</div>
+                <div class="myres-seat">Place n° ${b.SeatNumber}</div>
+              </div>
+            </div>
+            <button class="btn-cancel" onclick="cancelBooking(${b.Id})">Annuler</button>
+          </div>`;
+      }).join('');
+    }
+
+    // Update count badge
+    document.getElementById('myres-count').textContent = myItems.length ? `(${myItems.length})` : '';
+
+    document.getElementById('myres-loading').style.display = 'none';
+    document.getElementById('myres-content').style.display = 'flex';
+  } catch (e) {
+    showError('Erreur lors du chargement de vos réservations: ' + e.message);
+  }
+}
+
+// ============================================================
+// MODAL
+// ============================================================
+async function openModal(roomId, roomName, capacity, dateIso, dateFull) {
+  selectedSeat = null;
+  modalCtx = { roomId: parseInt(roomId), roomName, capacity, dateIso, dateFull };
+
+  document.getElementById('modal-title').textContent = `${roomName} — ${dateFull}`;
+
+  // Load seats for this room/date
+  let dayBookings = [];
+  try {
+    const data = await spGet(
+      `web/lists/getbytitle('${LIST_BOOKINGS}')/items?` +
+      `$filter=RoomId eq ${roomId} and BookingDate eq '${dateIso}' and Status eq 'Confirmed'&` +
+      `$select=Id,SeatNumber,BookedById&$expand=BookedBy&$top=100`
+    );
+    dayBookings = data.value;
+  } catch (e) { dayBookings = []; }
+
+  const myBooking = dayBookings.find(b => b.BookedBy && b.BookedBy.EMail && b.BookedBy.EMail.toLowerCase() === currentUser.email.toLowerCase());
+  modalCtx.myBookingId = myBooking ? myBooking.Id : null;
+  modalCtx.isMine = !!myBooking;
+
+  document.getElementById('modal-sub').textContent = myBooking
+    ? `Vous avez la place n° ${myBooking.SeatNumber} — cliquez pour annuler.`
+    : `${capacity - dayBookings.length} place(s) disponible(s) sur ${capacity}`;
+
+  document.getElementById('modal-seats-label').textContent = myBooking ? 'Vos places' : 'Choisir une place';
+
+  const seatsEl = document.getElementById('modal-seats');
+  seatsEl.innerHTML = '';
+  for (let i = 1; i <= capacity; i++) {
+    const booking = dayBookings.find(b => b.SeatNumber === i);
+    const isMe = booking && booking.BookedBy && booking.BookedBy.EMail && booking.BookedBy.EMail.toLowerCase() === currentUser.email.toLowerCase();
+    const btn = document.createElement('button');
+    btn.className = 'seat-btn';
+    btn.textContent = i;
+    if (isMe) { btn.classList.add('seat-mine'); btn.title = 'Votre place'; }
+    else if (booking) { btn.classList.add('seat-taken'); btn.disabled = true; }
+    else {
+      btn.onclick = () => {
+        document.querySelectorAll('.seat-btn:not(.seat-taken):not(.seat-mine)').forEach(b => b.classList.remove('seat-selected'));
+        selectedSeat = i;
+        btn.classList.add('seat-selected');
+      };
+    }
+    seatsEl.appendChild(btn);
+  }
+
+  const actionBtn = document.getElementById('modal-action-btn');
+  if (myBooking) {
+    actionBtn.textContent = 'Annuler ma réservation';
+    actionBtn.className = 'btn-danger';
+  } else {
+    actionBtn.textContent = 'Confirmer';
+    actionBtn.className = 'btn-primary';
+  }
+
+  document.getElementById('modal').classList.add('open');
+}
+
+function closeModal() {
+  document.getElementById('modal').classList.remove('open');
+}
+
+async function doAction() {
+  if (modalCtx.isMine) {
+    await cancelBooking(modalCtx.myBookingId);
+    closeModal();
+  } else {
+    if (!selectedSeat) { showToast('Veuillez choisir une place', '#BA7517'); return; }
+    await createBooking();
+    closeModal();
+  }
+}
+
+// ============================================================
+// BOOKING CRUD
+// ============================================================
+async function createBooking() {
+  // Anti-doublon : vérifier juste avant de créer
+  const check = await spGet(
+    `web/lists/getbytitle('${LIST_BOOKINGS}')/items?` +
+    `$filter=RoomId eq ${modalCtx.roomId} and BookingDate eq '${modalCtx.dateIso}' and SeatNumber eq ${selectedSeat} and Status eq 'Confirmed'&$top=1`
+  );
+  if (check.value.length > 0) {
+    showToast('Cette place vient d\'être prise. Choisissez-en une autre.', '#DC2626');
+    return;
+  }
+
+  try {
+    await spPost(`web/lists/getbytitle('${LIST_BOOKINGS}')/items`, {
+      Title: `${modalCtx.roomName} – ${modalCtx.dateIso}`,
+      RoomIdId: modalCtx.roomId,
+      BookingDate: modalCtx.dateIso,
+      SeatNumber: selectedSeat,
+      BookedAtId: null,
+      Status: 'Confirmed'
+    });
+    showToast(`Place ${selectedSeat} réservée — ${modalCtx.roomName}`, '#3B6D11');
+    await renderWeek();
+    if (currentView === 'myres') await renderMyRes();
+  } catch (e) {
+    showToast('Erreur lors de la réservation: ' + e.message, '#DC2626');
+  }
+}
+
+async function cancelBooking(bookingId) {
+  try {
+    await spPatch(`web/lists/getbytitle('${LIST_BOOKINGS}')/items(${bookingId})`, {
+      Status: 'Cancelled',
+      CancelledAt: new Date().toISOString()
+    });
+    showToast('Réservation annulée', '#DC2626');
+    await renderWeek();
+    if (currentView === 'myres') await renderMyRes();
+  } catch (e) {
+    showToast('Erreur lors de l\'annulation: ' + e.message, '#DC2626');
+  }
+}
+
+// ============================================================
+// NAVIGATION
+// ============================================================
+async function changeWeek(dir) {
+  weekOffset = Math.max(0, Math.min(MAX_WEEKS_AHEAD, weekOffset + dir));
+  await renderWeek();
+}
+
+async function showView(view) {
+  currentView = view;
+  document.getElementById('view-week').style.display = view === 'week' ? 'block' : 'none';
+  document.getElementById('view-myres').style.display = view === 'myres' ? 'block' : 'none';
+  document.getElementById('week-controls').style.display = view === 'week' ? 'flex' : 'none';
+  document.getElementById('tab-week').classList.toggle('active', view === 'week');
+  document.getElementById('tab-myres').classList.toggle('active', view === 'myres');
+  if (view === 'myres') await renderMyRes();
+}
+
+// ============================================================
+// UI HELPERS
+// ============================================================
+function showToast(msg, color = '#3B6D11') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.background = color;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3500);
+}
+
+function showError(msg) {
+  const el = document.getElementById('error-banner');
+  el.textContent = msg;
+  el.style.display = 'block';
+}
+
+// ============================================================
+// DÉMARRAGE
+// ============================================================
+init();
+</script>
+</body>
+</html>
